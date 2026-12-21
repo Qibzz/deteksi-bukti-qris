@@ -1,0 +1,107 @@
+{% extends "base.html" %}
+{% block content %}
+<section class="intro">
+  <h1>Cek keaslian bukti bayar QRIS</h1>
+  <p>Unggah screenshot bukti bayar. Sistem mencari jejak editan lewat <em>Error Level Analysis</em>,
+    lalu CNN memutuskan <strong>ASLI</strong> atau <strong>PALSU</strong> dan menunjukkan area yang paling memengaruhi keputusannya.</p>
+</section>
+
+<section class="grid">
+  <div class="card">
+    <h2 class="card-title"><span class="step">1</span> Unggah bukti bayar</h2>
+    <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret gambar bukti bayar">
+      <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <div class="dz-empty">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+          <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <p><strong>Seret gambar ke sini</strong> atau klik untuk memilih</p>
+        <p class="muted">Bisa juga tempel langsung dengan <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPG, PNG, WEBP · maks. 10 MB</p>
+      </div>
+      <div class="dz-filled" hidden>
+        <img id="picked-img" alt="Pratinjau gambar terpilih">
+        <div>
+          <p id="picked-name" class="filename"></p>
+          <p id="picked-meta" class="muted"></p>
+          <button type="button" id="change" class="link">Ganti gambar</button>
+        </div>
+      </div>
+    </div>
+    <button id="submit" class="btn" disabled {{ 'data-blocked=1' if not info.ready }}>Periksa keaslian</button>
+    <p class="muted small">🔒 Gambar hanya diproses selama pemeriksaan dan tidak disimpan di server.</p>
+  </div>
+
+  <div class="card result-card" id="result-card">
+    <h2 class="card-title"><span class="step">2</span> Hasil pemeriksaan</h2>
+    <div id="result-empty" class="result-empty">
+      <p>Hasil akan muncul di sini setelah gambar diperiksa.</p>
+    </div>
+    <div id="result-loading" class="result-loading" hidden>
+      <div class="scan"><span></span></div>
+      <p>Menghitung ELA dan menjalankan CNN…</p>
+    </div>
+    <div id="result-error" class="alert" hidden></div>
+    <div id="result" hidden>
+      <div id="verdict" class="verdict">
+        <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
+        <div>
+          <p class="verdict-kicker">Bukti bayar terdeteksi</p>
+          <p id="verdict-label" class="verdict-label"></p>
+        </div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-head"><span>Tingkat keyakinan</span><strong id="conf-text"></strong></div>
+        <div class="meter"><span id="conf-bar"></span></div>
+      </div>
+      <div class="meter-block">
+        <div class="meter-head"><span>Skor P(palsu) dibanding ambang τ*</span><strong id="score-text" class="mono"></strong></div>
+        <div class="scale" id="scale">
+          <span class="scale-fill" id="scale-fill"></span>
+          <span class="scale-thr" id="scale-thr" title="Ambang τ*"></span>
+          <span class="scale-dot" id="scale-dot"></span>
+        </div>
+        <div class="scale-legend"><span>0 · ASLI</span><span>PALSU · 1</span></div>
+      </div>
+      <dl class="facts">
+        <div><dt>Resolusi</dt><dd id="fact-res" class="mono"></dd></div>
+        <div><dt>Filter puncak</dt><dd id="fact-kernel" class="mono"></dd></div>
+        <div><dt>Waktu proses</dt><dd id="fact-time" class="mono"></dd></div>
+        <div><dt>Model sepakat</dt><dd id="fact-agree" class="mono"></dd></div>
+      </dl>
+      <p id="format-note" class="note" hidden></p>
+    </div>
+  </div>
+</section>
+
+<section id="views" class="card views" hidden>
+  <div class="views-head">
+    <h2 class="card-title"><span class="step">3</span> Tampilan forensik</h2>
+    <div class="tabs" role="tablist">
+      <button class="tab active" data-view="all">Semua</button>
+      <button class="tab" data-view="original">Gambar</button>
+      <button class="tab" data-view="ela">ELA</button>
+      <button class="tab" data-view="gradcam">Grad-CAM</button>
+    </div>
+  </div>
+  <div class="panels" data-mode="all">
+    <figure data-panel="original"><img id="view-original" alt="Bukti bayar yang diunggah">
+      <figcaption><strong>Gambar asli</strong> Screenshot yang diunggah.</figcaption></figure>
+    <figure data-panel="ela"><img id="view-ela" alt="Peta Error Level Analysis">
+      <figcaption><strong>ELA</strong> Input yang dilihat CNN (512 × 256), diperterang ×4. Area editan biasanya punya residual berbeda dari sekitarnya.</figcaption></figure>
+    <figure data-panel="gradcam"><img id="view-gradcam" alt="Overlay Grad-CAM">
+      <figcaption id="cam-caption"><strong>Grad-CAM</strong> Warna merah/kuning = area yang paling mendorong keputusan ke arah PALSU.</figcaption></figure>
+  </div>
+</section>
+
+<section class="card history">
+  <div class="views-head">
+    <h2 class="card-title">Riwayat pemeriksaan</h2>
+    <button id="clear-history" class="link" hidden>Hapus riwayat</button>
+  </div>
+  <p class="muted small">Riwayat hanya tersimpan di browser ini (localStorage), tidak di server.</p>
+  <ol id="history" class="history-list"></ol>
+  <p id="history-empty" class="muted">Belum ada pemeriksaan.</p>
+</section>
+
+<div id="lightbox" class="lightbox" hidden><img alt=""></div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/app.js') }}" defer></script>{% endblock %}

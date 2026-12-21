@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Deteksi Keaslian Bukti Bayar QRIS{% endblock %}</title>
+  <meta name="description" content="Sistem deteksi keaslian bukti bayar QRIS berbasis CNN dan Error Level Analysis, dengan visualisasi Grad-CAM.">
+  <link rel="icon" href="{{ url_for('static', filename='img/logo.svg') }}" type="image/svg+xml">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-api="{{ url_for('predict') }}">
+  <header class="topbar">
+    <div class="wrap topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}">
+        <img src="{{ url_for('static', filename='img/logo.svg') }}" alt="" width="36" height="36">
+        <span>
+          <strong>Deteksi Keaslian Bukti Bayar QRIS</strong>
+          <small>CNN + Error Level Analysis · Grad-CAM</small>
+        </span>
+      </a>
+      <nav class="nav">
+        <a href="{{ url_for('index') }}" class="{{ 'active' if page == 'cek' }}">Cek Bukti</a>
+        <a href="{{ url_for('how_it_works') }}" class="{{ 'active' if page == 'cara-kerja' }}">Cara Kerja</a>
+      </nav>
+    </div>
+  </header>
+
+  {% if not info.ready %}
+  <div class="wrap"><div class="alert">⚠️ {{ info.error }}. Lihat README bagian “Memasang model”.</div></div>
+  {% endif %}
+
+  <main class="wrap">{% block content %}{% endblock %}</main>
+
+  <footer class="footer">
+    <div class="wrap">
+      <p><strong>Prototype penelitian.</strong> Hasil sistem adalah alat bantu, bukan bukti final.
+        Pastikan dana benar-benar masuk lewat notifikasi atau mutasi rekening.</p>
+      <p class="muted">Gambar diproses di memori dan tidak disimpan di server. Informatika, Universitas Teknologi Yogyakarta.</p>
+    </div>
+  </footer>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

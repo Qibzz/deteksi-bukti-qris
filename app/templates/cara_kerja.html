@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block title %}Cara Kerja · Deteksi Keaslian Bukti Bayar QRIS{% endblock %}
+{% block content %}
+<section class="intro">
+  <h1>Cara kerja sistem</h1>
+  <p>Editan nominal, tanggal, atau nama merchant di screenshot QRIS biasanya cuma menempati kurang dari 1% gambar.
+    Sistem ini dirancang supaya jejak sekecil itu tidak hilang sebelum sampai ke CNN.</p>
+</section>
+
+<ol class="pipeline">
+  <li class="card">
+    <span class="step">1</span>
+    <h3>Kompresi ulang JPEG</h3>
+    <p>Gambar disimpan ulang di memori sebagai JPEG kualitas <span class="mono">q = {{ info.quality if info.ready else 75 }}</span>.
+      Area yang pernah diedit merespons kompresi berbeda dari area asli.</p>
+  </li>
+  <li class="card">
+    <span class="step">2</span>
+    <h3>Error Level Analysis</h3>
+    <p>Selisih absolut gambar asli dan hasil kompresi dikali gain <span class="mono">g = {{ info.gain|int if info.ready else 3 }}</span>,
+      lalu dipotong ke 0–255.</p>
+    <p class="formula mono">E = min(255, g · |I − J<sub>q</sub>(I)|)</p>
+  </li>
+  <li class="card">
+    <span class="step">3</span>
+    <h3>Downsampling peak-preserving</h3>
+    <p>Screenshot (misalnya 1080 × 2400) harus diperkecil ke 512 × 256. Resize biasa merata-ratakan goresan editan yang tipis sampai hilang,
+      jadi sistem memakai <em>max filter</em> k × k dulu, baru <em>nearest neighbour</em>.</p>
+    <p class="formula mono">k = round(max(W/256, H/512)), dibuat ganjil</p>
+  </li>
+  <li class="card">
+    <span class="step">4</span>
+    <h3>CNN ringkas</h3>
+    <p>Empat blok konvolusi bergaya VGG (32 → 64 → 128 → 128 filter, batch normalization, ReLU),
+      lalu global average pooling dan global max pooling digabung. Total 584.802 parameter, cukup ringan untuk CPU.</p>
+  </li>
+  <li class="card">
+    <span class="step">5</span>
+    <h3>Ambang keputusan τ*</h3>
+    <p>Gambar dinyatakan <strong>PALSU</strong> jika P(palsu) ≥ τ*. Ambang dipilih pada data validasi untuk memaksimalkan
+      balanced accuracy, bukan dipatok 0,5.</p>
+    {% if info.ready %}
+    <ul class="thr-list">{% for m in info.models %}<li><span class="mono">{{ m.name }}</span> τ* = <span class="mono">{{ '%.3f'|format(m.threshold) }}</span></li>{% endfor %}</ul>
+    {% endif %}
+  </li>
+  <li class="card">
+    <span class="step">6</span>
+    <h3>Grad-CAM</h3>
+    <p>Peta panas dihitung dari gradien selisih logit <span class="mono">e = z<sub>PALSU</sub> − z<sub>ASLI</sub></span>
+      terhadap aktivasi konvolusi terakhir (64 × 32), sama seperti di notebook penelitian, lalu diperbesar ke ukuran gambar.</p>
+  </li>
+</ol>
+
+<section class="card">
+  <h2 class="card-title">Membaca hasil</h2>
+  <dl class="glossary">
+    <dt>Tingkat keyakinan</dt>
+    <dd>Seberapa jauh skor dari ambang, dinormalkan ke 0–100%. Untuk PALSU: (P − τ*) / (1 − τ*). Untuk ASLI: (τ* − P) / τ*.
+      Skor yang mepet ambang berarti keyakinan rendah, jadi sebaiknya dicek manual.</dd>
+    <dt>Grad-CAM</dt>
+    <dd>Menunjukkan area yang memengaruhi keputusan, bukan lokasi editan yang pasti. Dalam penelitian, peta Grad-CAM hanya sebagian
+      sejajar dengan area editan, tetapi uji oklusi membuktikan keputusan model memang bergantung pada area editan:
+      menutup area editan membalik 87% deteksi yang benar, sedangkan menutup area kontrol seluas sama tidak membalik satu pun.</dd>
+  </dl>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Performa pada data penelitian</h2>
+  <div class="table-wrap">
+    <table>
+      <thead><tr><th>Evaluasi</th><th>Akurasi</th><th>AUC</th></tr></thead>
+      <tbody>
+        <tr><td>Test set terpisah (88 pasang, 3 seed)</td><td class="mono">0,920 ± 0,017</td><td class="mono">0,974 ± 0,003</td></tr>
+        <tr><td>Grouped 5-fold cross-validation (348 pasang)</td><td class="mono">0,882 ± 0,012</td><td class="mono">0,959 ± 0,005</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <p class="muted small">Dataset: 348 screenshot asli dan 348 pasangan editannya (nominal, tanggal, atau merchant), dengan encoding JPEG yang sama
+    dan screenshot kembar dikelompokkan supaya tidak bocor antara data latih dan uji.</p>
+</section>
+
+<section class="card">
+  <h2 class="card-title">Batasan</h2>
+  <ul class="limits">
+    <li><strong>Resolusi asing.</strong> Sebagian besar kesalahan terjadi pada resolusi layar yang tidak ada di data latih.</li>
+    <li><strong>Kompresi ulang aplikasi chat.</strong> Gambar yang sudah dikirim lewat WhatsApp atau dikompres ulang bisa menyamarkan jejak ELA.</li>
+    <li><strong>Format file.</strong> Data latih berupa JPEG. PNG dan WEBP tetap diproses, tetapi performanya belum diuji.</li>
+    <li><strong>Jenis editan.</strong> Model dilatih pada editan nominal, tanggal, dan nama merchant dengan editor berbasis browser.
+      Teknik pemalsuan lain belum tercakup.</li>
+    <li><strong>Bukan pengganti cek saldo.</strong> Keputusan akhir tetap berdasarkan notifikasi atau mutasi rekening.</li>
+  </ul>
+</section>
+{% endblock %}

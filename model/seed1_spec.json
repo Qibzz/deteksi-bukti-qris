@@ -1,0 +1,87 @@
+{
+ "name": "seed1",
+ "ops": [
+  {
+   "op": "rescale",
+   "scale": 0.00392156862745098,
+   "offset": 0.0
+  },
+  {
+   "op": "conv",
+   "kernel": "conv0_kernel",
+   "scale": "conv0_scale",
+   "shift": "conv0_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "conv",
+   "kernel": "conv1_kernel",
+   "scale": "conv1_scale",
+   "shift": "conv1_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "maxpool",
+   "size": 2
+  },
+  {
+   "op": "conv",
+   "kernel": "conv2_kernel",
+   "scale": "conv2_scale",
+   "shift": "conv2_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "conv",
+   "kernel": "conv3_kernel",
+   "scale": "conv3_scale",
+   "shift": "conv3_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "maxpool",
+   "size": 2
+  },
+  {
+   "op": "conv",
+   "kernel": "conv4_kernel",
+   "scale": "conv4_scale",
+   "shift": "conv4_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "conv",
+   "kernel": "conv5_kernel",
+   "scale": "conv5_scale",
+   "shift": "conv5_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "maxpool",
+   "size": 2
+  },
+  {
+   "op": "conv",
+   "kernel": "conv6_kernel",
+   "scale": "conv6_scale",
+   "shift": "conv6_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "conv",
+   "kernel": "conv7_kernel",
+   "scale": "conv7_scale",
+   "shift": "conv7_shift",
+   "activation": "relu"
+  },
+  {
+   "op": "maxpool",
+   "size": 2
+  }
+ ],
+ "head_parts": [
+  "gap",
+  "gmp"
+ ],
+ "head_activation": "softmax"
+}

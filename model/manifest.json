@@ -1,0 +1,17 @@
+{
+  "ela_quality": 75,
+  "ela_gain": 3,
+  "input_size": [
+    512,
+    256
+  ],
+  "tampered_index": 1,
+  "models": [
+    {
+      "name": "seed1",
+      "spec": "seed1_spec.json",
+      "weights": "seed1_weights.npz",
+      "threshold": 0.7694196105003357
+    }
+  ]
+}
