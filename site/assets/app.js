@@ -26,7 +26,7 @@
     const [py, session, elaCode] = await Promise.all([
       loadPyodide().then(async (p) => { await p.loadPackage(["numpy", "pillow"]); return p; }),
       ort.InferenceSession.create("model/model.onnx", { executionProviders: ["wasm"] }),
-      fetch("ela.py").then((r) => r.text()),
+      fetch("ela_py.txt").then((r) => r.text()),
     ]);
     py.runPython(elaCode);
     engine = { py, session, meta, preprocess: py.globals.get("preprocess") };
