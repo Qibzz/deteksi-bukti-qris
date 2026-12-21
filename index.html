@@ -4,410 +4,174 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Deteksi Keaslian Bukti Bayar QRIS</title>
-  <meta name="description" content="Sistem deteksi keaslian bukti bayar QRIS berbasis CNN dan Error Level Analysis, dengan visualisasi Grad-CAM. Diproses langsung di browser.">
+  <meta name="description" content="Cek apakah screenshot bukti bayar QRIS pernah diedit. Error Level Analysis + CNN + Grad-CAM, diproses langsung di browser.">
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="./">
-        <img src="assets/logo.svg" alt="" width="36" height="36">
-        <span>
-          <strong>Deteksi Keaslian Bukti Bayar QRIS</strong>
-          <small>CNN + Error Level Analysis · Grad-CAM</small>
-        </span>
-      </a>
-      <nav class="nav">
-        <a href="./" class="active">Cek Bukti</a>
-        <a href="cara-kerja.html">Cara Kerja</a>
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Deteksi Bukti Bayar QRIS</a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="#alur">Alur deteksi</a>
+        <a href="cara-kerja.html">Cara kerja</a>
+        <a href="cek.html" class="nav-cta">Cek bukti bayar</a>
       </nav>
     </div>
   </header>
 
-  <main class="wrap">
-    <section class="intro">
-      <h1>Cek keaslian bukti bayar QRIS</h1>
-      <p>Unggah screenshot bukti bayar. Sistem mencari jejak editan lewat <em>Error Level Analysis</em>,
-        lalu CNN memutuskan <strong>ASLI</strong> atau <strong>PALSU</strong> dan menunjukkan area yang paling memengaruhi keputusannya.</p>
-    </section>
-
-    <section class="grid">
-      <div class="card">
-        <h2 class="card-title"><span class="step">1</span> Unggah bukti bayar</h2>
-        <div id="dropzone" class="dropzone" tabindex="0" role="button" aria-label="Pilih atau seret gambar bukti bayar">
-          <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-          <div class="dz-empty">
-            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
-              <path d="M12 16V4m0 0-4 4m4-4 4 4M4 16v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-            <p><strong>Seret gambar ke sini</strong> atau klik untuk memilih</p>
-            <p class="muted">Bisa juga tempel langsung dengan <kbd>Ctrl</kbd>+<kbd>V</kbd> · JPG, PNG, WEBP · maks. 10 MB</p>
-          </div>
-          <div class="dz-filled" hidden>
-            <img id="picked-img" alt="Pratinjau gambar terpilih">
-            <div>
-              <p id="picked-name" class="filename"></p>
-              <p id="picked-meta" class="muted"></p>
-              <span class="link">Ganti gambar</span>
-            </div>
-          </div>
+  <main>
+    <section class="wrap hero">
+      <div>
+        <h1>Bukti bayar bisa diedit dalam hitungan detik. Jejaknya tetap tertinggal.</h1>
+        <p class="lead">Unggah screenshot bukti bayar QRIS. Sistem membaca jejak kompresi JPEG dengan Error Level Analysis,
+          lalu CNN menilai apakah nominal, tanggal, atau nama merchant pernah diubah, lengkap dengan peta area yang dicurigai.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="cek.html">Cek bukti bayar</a>
+          <a class="btn btn-ghost" href="cara-kerja.html">Pelajari cara kerjanya</a>
         </div>
-        <button id="submit" class="btn" disabled>Periksa keaslian</button>
-        <div id="engine" class="engine"><span class="dot"></span><span id="engine-text">Menyiapkan mesin deteksi (sekali saja, ±10 detik)…</span></div>
-        <p class="muted small" style="margin-top:10px">🔒 Gambar diproses langsung di browser kamu dan tidak dikirim ke server mana pun.</p>
+        <p class="hero-note">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+          Diproses di perangkatmu. Gambar tidak diunggah ke server.
+        </p>
       </div>
 
-      <div class="card result-card" id="result-card">
-        <h2 class="card-title"><span class="step">2</span> Hasil pemeriksaan</h2>
-        <div id="result-empty" class="result-empty"><p>Hasil akan muncul di sini setelah gambar diperiksa.</p></div>
-        <div id="result-loading" class="result-loading" hidden>
-          <div class="scan"><span></span></div>
-          <p>Menghitung ELA dan menjalankan CNN…</p>
+      <div class="scanner" id="scanner" aria-hidden="true">
+        <div class="screen">
+          <div class="receipt plain">
+            <div class="r-status"><span class="r-check"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>
+              <span class="r-title">Pembayaran Berhasil</span></div>
+            <div class="r-amount">Rp250.000</div>
+            <div class="r-row"><span>Merchant</span><strong>Toko Contoh Jaya</strong></div>
+            <div class="r-row"><span>Tanggal</span><strong>21 Des 2026, 19.42</strong></div>
+            <div class="r-row"><span>Metode</span><strong>QRIS</strong></div>
+            <div class="r-row"><span>ID transaksi</span><strong>261221-QX7P-0042</strong></div>
+            <div class="r-pay">Selesai</div>
+          </div>
+          <div class="receipt ela">
+            <div class="r-status"><span class="r-check"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg></span>
+              <span class="r-title">Pembayaran Berhasil</span></div>
+            <div class="r-amount">Rp250.000</div>
+            <div class="r-row"><span>Merchant</span><strong>Toko Contoh Jaya</strong></div>
+            <div class="r-row"><span>Tanggal</span><strong>21 Des 2026, 19.42</strong></div>
+            <div class="r-row"><span>Metode</span><strong>QRIS</strong></div>
+            <div class="r-row"><span>ID transaksi</span><strong>261221-QX7P-0042</strong></div>
+            <div class="r-pay">Selesai</div>
+          </div>
+          <div class="scanline"></div>
         </div>
-        <div id="result-error" class="alert" hidden></div>
-        <div id="result" hidden>
-          <div id="verdict" class="verdict">
-            <span id="verdict-icon" class="verdict-icon" aria-hidden="true"></span>
-            <div>
-              <p class="verdict-kicker">Bukti bayar terdeteksi</p>
-              <p id="verdict-label" class="verdict-label"></p>
-            </div>
-          </div>
-          <div class="meter-block">
-            <div class="meter-head"><span>Tingkat keyakinan</span><strong id="conf-text"></strong></div>
-            <div class="meter"><span id="conf-bar"></span></div>
-          </div>
-          <div class="meter-block">
-            <div class="meter-head"><span>Skor P(palsu) dibanding ambang τ*</span><strong id="score-text" class="mono"></strong></div>
-            <div class="scale">
-              <span class="scale-thr" id="scale-thr" title="Ambang τ*"></span>
-              <span class="scale-dot" id="scale-dot"></span>
-            </div>
-            <div class="scale-legend"><span>0 · ASLI</span><span>PALSU · 1</span></div>
-          </div>
-          <dl class="facts">
-            <div><dt>Resolusi</dt><dd id="fact-res" class="mono"></dd></div>
-            <div><dt>Filter puncak</dt><dd id="fact-kernel" class="mono"></dd></div>
-            <div><dt>Waktu proses</dt><dd id="fact-time" class="mono"></dd></div>
-            <div><dt>Model</dt><dd id="fact-model" class="mono"></dd></div>
-          </dl>
-          <p id="format-note" class="note" hidden></p>
+        <div class="scan-tag"><i></i>Nominal terdeteksi diedit</div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="wrap split">
+        <div class="section-head" style="margin-bottom:0">
+          <h2>Kenapa mata saja tidak cukup</h2>
+          <p>Editan nominal, tanggal, atau nama merchant biasanya menempati kurang dari 1% gambar. Di layar, screenshot palsu
+            terlihat sama persis dengan yang asli, apalagi saat toko sedang ramai dan pembeli buru-buru.</p>
+        </div>
+        <div>
+          <p class="muted">Begitu sebuah gambar disunting lalu disimpan ulang, area yang diedit punya riwayat kompresi berbeda
+            dari area di sekitarnya. Perbedaan itu tidak kelihatan oleh mata, tetapi bisa diukur. Sistem ini mengukurnya,
+            lalu menunjukkan bagian mana yang membuat model curiga.</p>
+          <p class="muted">Hasilnya adalah alat bantu. Keputusan akhir tetap berdasarkan notifikasi atau mutasi rekening.</p>
         </div>
       </div>
     </section>
 
-    <section id="views" class="card views" hidden>
-      <div class="views-head">
-        <h2 class="card-title"><span class="step">3</span> Tampilan forensik</h2>
-        <div class="tabs" role="tablist">
-          <button class="tab active" data-view="all">Semua</button>
-          <button class="tab" data-view="original">Gambar</button>
-          <button class="tab" data-view="ela">ELA</button>
-          <button class="tab" data-view="gradcam">Grad-CAM</button>
+    <section class="section" id="alur">
+      <div class="wrap">
+        <div class="section-head">
+          <h2>Empat langkah dari screenshot ke keputusan</h2>
+          <p>Seluruh langkah berjalan di browser dan memakai pengaturan yang sama dengan penelitian.</p>
         </div>
-      </div>
-      <div class="panels" data-mode="all">
-        <figure data-panel="original"><canvas id="view-original" class="view"></canvas>
-          <figcaption><strong>Gambar asli</strong> Screenshot yang diunggah.</figcaption></figure>
-        <figure data-panel="ela"><canvas id="view-ela" class="view pixel" width="256" height="512"></canvas>
-          <figcaption><strong>ELA</strong> Input yang dilihat CNN (512 × 256), diperterang ×4. Area editan biasanya punya residual berbeda dari sekitarnya.</figcaption></figure>
-        <figure data-panel="gradcam"><canvas id="view-gradcam" class="view"></canvas>
-          <figcaption id="cam-caption"><strong>Grad-CAM</strong></figcaption></figure>
+        <ol class="flow">
+          <li><span class="dot">1</span><h3>Kompresi ulang</h3>
+            <p>Gambar disimpan ulang sebagai JPEG kualitas 75 di memori, tanpa membuat file baru.</p></li>
+          <li><span class="dot">2</span><h3>Error Level Analysis</h3>
+            <p>Selisih gambar asli dan hasil kompresi dikuatkan tiga kali. Area editan merespons kompresi dengan pola berbeda.</p></li>
+          <li><span class="dot">3</span><h3>Diperkecil tanpa kehilangan jejak</h3>
+            <p>Filter maksimum menjaga goresan editan yang tipis sebelum peta diperkecil ke 512 × 256 piksel.</p></li>
+          <li><span class="dot">4</span><h3>CNN dan Grad-CAM</h3>
+            <p>CNN ringkas menilai peta itu, lalu Grad-CAM menandai area yang paling mendorong keputusan ke arah palsu.</p></li>
+        </ol>
       </div>
     </section>
 
-    <section class="card history">
-      <div class="views-head">
-        <h2 class="card-title">Riwayat pemeriksaan</h2>
-        <button id="clear-history" class="link" hidden>Hapus riwayat</button>
+    <section class="section">
+      <div class="wrap split">
+        <div class="section-head">
+          <h2>Diuji dengan data yang tidak bocor</h2>
+          <p>Model dilatih pada 348 pasang screenshot asli dan editannya. Screenshot yang kembar selalu dikelompokkan di sisi yang sama,
+            supaya akurasi tidak terlihat lebih bagus dari kenyataannya.</p>
+          <a class="link" href="cara-kerja.html">Baca metodologi dan batasannya</a>
+        </div>
+        <dl class="spec">
+          <div><dt>Akurasi pada test set terpisah</dt><dd>0,920 <small>± 0,017</small></dd></div>
+          <div><dt>AUC pada test set</dt><dd>0,974 <small>± 0,003</small></dd></div>
+          <div><dt>Akurasi grouped 5-fold cross-validation</dt><dd>0,882 <small>± 0,012</small></dd></div>
+          <div><dt>Deteksi benar yang berbalik saat area editan ditutup</dt><dd>87% <small>kontrol 0%</small></dd></div>
+          <div><dt>Ukuran model</dt><dd>0,58 juta <small>parameter</small></dd></div>
+        </dl>
       </div>
-      <p class="muted small">Riwayat hanya tersimpan di browser ini (localStorage).</p>
-      <ol id="history" class="history-list"></ol>
-      <p id="history-empty" class="muted">Belum ada pemeriksaan.</p>
+    </section>
+
+    <section class="section">
+      <div class="wrap">
+        <div class="privacy">
+          <svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M12 3 4 6v6c0 4.6 3.4 8.5 8 9 4.6-.5 8-4.4 8-9V6z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div>
+            <h3>Bukti bayar tidak pernah meninggalkan perangkatmu</h3>
+            <p>Bukti bayar memuat nama, nomor rekening, dan nominal. Karena itu seluruh analisis berjalan di browser: mesin deteksi
+              diunduh sekali, lalu gambar diproses di HP atau laptopmu sendiri. Riwayat pemeriksaan juga hanya tersimpan di browser.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="wrap">
+        <h2>Punya bukti bayar yang meragukan?</h2>
+        <p>Cek sekarang. Setelah mesin siap, hasil keluar dalam kurang dari satu detik.</p>
+        <a class="btn btn-primary" href="cek.html">Cek bukti bayar</a>
+      </div>
     </section>
   </main>
 
-  <div id="lightbox" class="lightbox" hidden><img alt=""></div>
-
   <footer class="footer">
-    <div class="wrap">
-      <p><strong>Prototype penelitian.</strong> Hasil sistem adalah alat bantu, bukan bukti final.
-        Pastikan dana benar-benar masuk lewat notifikasi atau mutasi rekening.</p>
-      <p class="muted">Seluruh pemrosesan berjalan di perangkatmu. Informatika, Universitas Teknologi Yogyakarta.</p>
+    <div class="wrap footer-inner">
+      <div>
+        <p><strong>Prototipe penelitian.</strong> Hasil sistem adalah alat bantu, bukan bukti final.</p>
+        <p>Informatika, Universitas Teknologi Yogyakarta</p>
+      </div>
+      <div><p><a href="cek.html">Cek bukti bayar</a></p><p><a href="cara-kerja.html">Cara kerja</a></p></div>
     </div>
   </footer>
 
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.29.3/full/pyodide.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/ort.min.js"></script>
   <script>
-// Deteksi keaslian bukti bayar QRIS — semua pemrosesan di browser.
-// ELA: Python (Pyodide) + Pillow, kode identik notebook penelitian (ela.py).
-// CNN: ONNX Runtime Web, model hasil konversi seed 1 (paritas diuji terhadap Keras).
-(() => {
-  const PREVIEW_HEIGHT = 960, DISPLAY_GAIN = 4, MAX_MB = 10;
-  const HISTORY_KEY = "riwayat-cek-bukti-qris", HISTORY_MAX = 20;
-  const $ = (id) => document.getElementById(id);
-  const dropzone = $("dropzone"), input = $("file"), submit = $("submit");
-  let picked = null, engine = null;
-
-  const ICONS = {
-    ok: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="m5 12 5 5 9-10"/></svg>',
-    bad: '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M12 7v6m0 4h.01"/></svg>',
-  };
-
-  // ---------------------------------------------------------------- mesin (dimuat sekali)
-  function setEngine(state, text) {
-    $("engine").className = `engine ${state}`;
-    $("engine-text").textContent = text;
-  }
-
-  // Hosting memakai proteksi bot yang kadang membalas dengan halaman HTML "One moment, please".
-  // Ambil ulang sampai yang datang benar-benar file-nya (bukan HTML).
-  async function fetchFile(url, tries = 6) {
-    for (let i = 0; i < tries; i++) {
-      const r = await fetch(url, { cache: i ? "reload" : "default" });
-      const type = r.headers.get("content-type") || "";
-      if (r.ok && !type.includes("text/html")) return r.arrayBuffer();
-      await new Promise((res) => setTimeout(res, 1500 * (i + 1)));
-    }
-    throw new Error(`Gagal mengambil ${url}`);
-  }
-
-  async function loadEngine() {
-    const t0 = performance.now();
-    const meta = JSON.parse(new TextDecoder().decode(await fetchFile("model/model.json")));
-    ort.env.wasm.numThreads = 1; // hosting biasa tidak mendukung SharedArrayBuffer
-    const [py, session, elaCode] = await Promise.all([
-      loadPyodide().then(async (p) => { await p.loadPackage(["numpy", "pillow"]); return p; }),
-      fetchFile("model/model.onnx").then((buf) => ort.InferenceSession.create(new Uint8Array(buf), { executionProviders: ["wasm"] })),
-      fetchFile("ela_py.txt").then((buf) => new TextDecoder().decode(buf)),
-    ]);
-    py.runPython(elaCode);
-    engine = { py, session, meta, preprocess: py.globals.get("preprocess") };
-    setEngine("ready", `Mesin siap (${((performance.now() - t0) / 1000).toFixed(1)} s). Model ${meta.name}, τ* = ${meta.threshold.toFixed(3)}.`);
-    submit.disabled = !picked;
-  }
-  loadEngine().catch((err) => {
-    console.error(err);
-    setEngine("fail", "Mesin gagal dimuat. Periksa koneksi internet lalu muat ulang halaman.");
-  });
-
-  // ---------------------------------------------------------------- pilih file
-  function setFile(file) {
-    if (!file || !file.type.startsWith("image/")) return;
-    picked = file;
-    $("picked-img").src = URL.createObjectURL(file);
-    $("picked-name").textContent = file.name || "gambar-tempel.png";
-    $("picked-meta").textContent = `${(file.size / 1024).toFixed(0)} KB · ${file.type.replace("image/", "").toUpperCase()}`;
-    dropzone.querySelector(".dz-empty").hidden = true;
-    dropzone.querySelector(".dz-filled").hidden = false;
-    submit.disabled = !engine;
-  }
-  dropzone.addEventListener("click", () => input.click());
-  dropzone.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); input.click(); } });
-  input.addEventListener("change", () => setFile(input.files[0]));
-  ["dragenter", "dragover"].forEach((t) => dropzone.addEventListener(t, (e) => { e.preventDefault(); dropzone.classList.add("drag"); }));
-  ["dragleave", "drop"].forEach((t) => dropzone.addEventListener(t, (e) => { e.preventDefault(); dropzone.classList.remove("drag"); }));
-  dropzone.addEventListener("drop", (e) => setFile(e.dataTransfer.files[0]));
-  document.addEventListener("paste", (e) => {
-    const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
-    if (item) setFile(item.getAsFile());
-  });
-
-  // ---------------------------------------------------------------- inferensi
-  async function analyse(file) {
-    if (file.size > MAX_MB * 1024 * 1024) throw new Error(`Ukuran file melebihi ${MAX_MB} MB.`);
-    const t0 = performance.now();
-    const bytes = new Uint8Array(await file.arrayBuffer());
-    let out;
-    try {
-      const pyBytes = engine.py.toPy(bytes);
-      const res = engine.preprocess(pyBytes, engine.meta.ela_quality, engine.meta.ela_gain);
-      out = res.toJs();
-      res.destroy(); pyBytes.destroy();
-    } catch (err) {
-      console.error(err);
-      throw new Error("File bukan gambar yang valid atau formatnya belum didukung.");
-    }
-    const [elaBytes, width, height, format, kernel] = out;
-    if (!["JPEG", "PNG", "WEBP"].includes(format)) throw new Error(`Format ${format} belum didukung. Gunakan JPG, PNG, atau WEBP.`);
-    const ela = new Uint8Array(elaBytes);
-    const tensor = new ort.Tensor("float32", Float32Array.from(ela), [1, 512, 256, 3]);
-    const result = await engine.session.run({ ela: tensor });
-    const z = result.logits.data, ti = engine.meta.tampered_index;
-    const m = Math.max(z[0], z[1]);
-    const e0 = Math.exp(z[0] - m), e1 = Math.exp(z[1] - m);
-    const p = (ti === 1 ? e1 : e0) / (e0 + e1);
-    const thr = engine.meta.threshold, fake = p >= thr;
-    const conf = Math.min(1, Math.max(0, fake ? (p - thr) / (1 - thr) : (thr - p) / thr));
-    // Grad-CAM pada aktivasi konvolusi terakhir: L = ReLU(sum_k alpha_k A_k), alpha_k = sum bobot / (u*v)
-    const [, K, U, V] = result.last_conv.dims, A = result.last_conv.data, alpha = engine.meta.alpha_sum;
-    const cam = new Float32Array(U * V);
-    for (let k = 0; k < K; k++) {
-      const a = alpha[k] / (U * V), base = k * U * V;
-      for (let i = 0; i < U * V; i++) cam[i] += a * A[base + i];
-    }
-    for (let i = 0; i < cam.length; i++) cam[i] = Math.max(0, cam[i]);
-    return { label: fake ? "PALSU" : "ASLI", p, thr, conf, ela, cam, camDims: [U, V], width, height, format, kernel,
-             seconds: (performance.now() - t0) / 1000 };
-  }
-
-  // ---------------------------------------------------------------- gambar
-  function turbo(x) {
-    const c = [[0.13572138, 4.6153926, -42.66032258, 132.13108234, -152.94239396, 59.28637943],
-               [0.09140261, 2.19418839, 4.84296658, -14.18503333, 4.27729857, 2.82956604],
-               [0.1066733, 12.64194608, -60.58204836, 110.36276771, -89.90310912, 27.34824973]];
-    return c.map((r) => 255 * Math.min(1, Math.max(0, r[0] + x * (r[1] + x * (r[2] + x * (r[3] + x * (r[4] + x * r[5])))))));
-  }
-
-  async function drawViews(file, r) {
-    const bitmap = await createImageBitmap(file);
-    const scale = Math.min(1, PREVIEW_HEIGHT / bitmap.height);
-    const w = Math.max(1, Math.round(bitmap.width * scale)), h = Math.max(1, Math.round(bitmap.height * scale));
-    const orig = $("view-original"); orig.width = w; orig.height = h;
-    const octx = orig.getContext("2d"); octx.drawImage(bitmap, 0, 0, w, h);
-
-    const ev = $("view-ela"), ectx = ev.getContext("2d"), img = ectx.createImageData(256, 512);
-    for (let i = 0, j = 0; i < r.ela.length; i += 3, j += 4) {
-      img.data[j] = Math.min(255, r.ela[i] * DISPLAY_GAIN);
-      img.data[j + 1] = Math.min(255, r.ela[i + 1] * DISPLAY_GAIN);
-      img.data[j + 2] = Math.min(255, r.ela[i + 2] * DISPLAY_GAIN);
-      img.data[j + 3] = 255;
-    }
-    ectx.putImageData(img, 0, 0);
-    ev.style.aspectRatio = `${w} / ${h}`;
-
-    const gv = $("view-gradcam"); gv.width = w; gv.height = h;
-    const gctx = gv.getContext("2d"); gctx.drawImage(bitmap, 0, 0, w, h);
-    let peak = 0; r.cam.forEach((v) => { peak = Math.max(peak, v); });
-    if (peak > 0) {
-      const [U, V] = r.camDims, small = document.createElement("canvas");
-      small.width = V; small.height = U;
-      const sctx = small.getContext("2d"), sd = sctx.createImageData(V, U);
-      for (let i = 0; i < U * V; i++) { const g = Math.round(255 * r.cam[i] / peak); sd.data.set([g, g, g, 255], i * 4); }
-      sctx.putImageData(sd, 0, 0);
-      const big = document.createElement("canvas"); big.width = w; big.height = h;
-      const bctx = big.getContext("2d"); bctx.imageSmoothingEnabled = true; bctx.drawImage(small, 0, 0, w, h);
-      const heat = bctx.getImageData(0, 0, w, h).data, base = gctx.getImageData(0, 0, w, h);
-      for (let j = 0; j < heat.length; j += 4) {
-        const v = Math.sqrt(heat[j] / 255), a = 0.8 * v;
-        if (a <= 0) continue;
-        const [cr, cg, cb] = turbo(v);
-        base.data[j] = base.data[j] * (1 - a) + cr * a;
-        base.data[j + 1] = base.data[j + 1] * (1 - a) + cg * a;
-        base.data[j + 2] = base.data[j + 2] * (1 - a) + cb * a;
+    // Animasi pemindai: garis scan membuka lapisan ELA, lalu menandai nominal yang diedit.
+    (() => {
+      const el = document.getElementById("scanner");
+      if (!el) return;
+      const still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (still) { el.style.setProperty("--scan", "100%"); el.classList.add("revealed"); return; }
+      const DURATION = 3400, HOLD = 2600;
+      let start = null;
+      function frame(t) {
+        if (start === null) start = t;
+        const e = t - start, p = Math.min(1, e / DURATION);
+        const eased = p < .5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+        el.style.setProperty("--scan", `${(eased * 100).toFixed(2)}%`);
+        el.classList.toggle("revealed", eased > .42);
+        if (e > DURATION + HOLD) start = t;
+        requestAnimationFrame(frame);
       }
-      gctx.putImageData(base, 0, 0);
-    }
-    const thumb = document.createElement("canvas"); thumb.height = 120; thumb.width = Math.max(1, Math.round(w * 120 / h));
-    thumb.getContext("2d").drawImage(bitmap, 0, 0, thumb.width, thumb.height);
-    bitmap.close();
-    return { hasCam: peak > 0, thumb: thumb.toDataURL("image/jpeg", 0.7) };
-  }
-
-  // ---------------------------------------------------------------- tampilkan
-  function show(state) {
-    $("result-empty").hidden = state !== "empty";
-    $("result-loading").hidden = state !== "loading";
-    $("result").hidden = state !== "done";
-    $("result-error").hidden = state !== "error";
-  }
-
-  submit.addEventListener("click", async () => {
-    if (!picked || !engine) return;
-    submit.disabled = true;
-    show("loading");
-    await new Promise((r) => setTimeout(r, 30)); // beri waktu animasi tampil
-    try {
-      const r = await analyse(picked);
-      const v = await drawViews(picked, r);
-      render(r, v);
-      saveHistory(r, v.thumb, picked.name || "gambar-tempel");
-    } catch (err) {
-      $("result-error").textContent = err.message;
-      show("error");
-    } finally {
-      submit.disabled = false;
-    }
-  });
-
-  function render(r, v) {
-    const fake = r.label === "PALSU", tone = fake ? "bad" : "ok";
-    $("verdict").className = `verdict ${tone}`;
-    $("verdict-icon").innerHTML = ICONS[tone];
-    $("verdict-label").textContent = r.label;
-    $("conf-text").textContent = `${Math.round(r.conf * 100)}%`;
-    const bar = $("conf-bar"); bar.className = `${tone}-fill`; bar.style.width = "0";
-    requestAnimationFrame(() => { bar.style.width = `${Math.max(3, r.conf * 100)}%`; });
-    $("score-text").textContent = `P = ${r.p.toFixed(3)} · τ* = ${r.thr.toFixed(3)}`;
-    $("scale-thr").style.left = `${r.thr * 100}%`;
-    const dot = $("scale-dot"); dot.style.background = fake ? "var(--bad)" : "var(--ok)"; dot.style.left = `${r.p * 100}%`;
-    $("fact-res").textContent = `${r.width}×${r.height} ${r.format}`;
-    $("fact-kernel").textContent = `k = ${r.kernel}`;
-    $("fact-time").textContent = `${r.seconds.toFixed(2)} s`;
-    $("fact-model").textContent = engine.meta.name;
-    const notes = [];
-    if (r.format !== "JPEG") notes.push(`Gambar berformat ${r.format}; data latih model berupa JPEG, jadi hasil untuk format ini belum teruji.`);
-    if (r.conf < 0.2) notes.push("Skor sangat dekat dengan ambang. Periksa manual dan cocokkan dengan mutasi rekening.");
-    $("format-note").hidden = notes.length === 0;
-    $("format-note").textContent = notes.join(" ");
-    $("cam-caption").innerHTML = v.hasCam
-      ? "<strong>Grad-CAM</strong> Merah/kuning = area yang paling mendorong keputusan ke arah PALSU. Baca bersama ELA, bukan sebagai lokasi editan yang pasti."
-      : "<strong>Grad-CAM</strong> Tidak ada area yang mendorong keputusan ke arah PALSU, jadi peta panasnya kosong.";
-    if (window.innerWidth < 560) selectView(v.hasCam ? "gradcam" : "ela");
-    $("views").hidden = false;
-    show("done");
-    if (window.innerWidth < 860) $("result-card").scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  function selectView(view) {
-    document.querySelectorAll(".tab").forEach((t) => t.classList.toggle("active", t.dataset.view === view));
-    document.querySelector(".panels").dataset.mode = view;
-  }
-  document.querySelectorAll(".tab").forEach((tab) => tab.addEventListener("click", () => selectView(tab.dataset.view)));
-  const lightbox = $("lightbox");
-  document.querySelectorAll(".panels canvas").forEach((c) => c.addEventListener("click", () => {
-    lightbox.querySelector("img").src = c.toDataURL("image/png");
-    lightbox.querySelector("img").style.imageRendering = c.classList.contains("pixel") ? "pixelated" : "auto";
-    lightbox.hidden = false;
-  }));
-  lightbox.addEventListener("click", () => { lightbox.hidden = true; });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") lightbox.hidden = true; });
-
-  // ---------------------------------------------------------------- riwayat
-  function readHistory() { try { return JSON.parse(localStorage.getItem(HISTORY_KEY)) || []; } catch { return []; } }
-  function writeHistory(items) { try { localStorage.setItem(HISTORY_KEY, JSON.stringify(items)); return true; } catch { return false; } }
-  function saveHistory(r, thumb, name) {
-    const items = readHistory();
-    items.unshift({ name, label: r.label, confidence: r.conf, p: r.p, threshold: r.thr, thumb, at: new Date().toISOString() });
-    let trimmed = items.slice(0, HISTORY_MAX);
-    while (trimmed.length && !writeHistory(trimmed)) trimmed = trimmed.slice(0, -1);
-    renderHistory();
-  }
-  function renderHistory() {
-    const items = readHistory(), list = $("history");
-    list.innerHTML = "";
-    items.forEach((it) => {
-      const li = document.createElement("li"), tone = it.label === "PALSU" ? "bad" : "ok";
-      const when = new Date(it.at).toLocaleString("id-ID", { dateStyle: "medium", timeStyle: "short" });
-      li.innerHTML = `<img alt=""><div><p class="h-name"></p><span class="pill ${tone}">${it.label}</span>
-        <p class="h-meta">Keyakinan ${Math.round(it.confidence * 100)}% · P ${it.p.toFixed(2)}</p><p class="h-meta">${when}</p></div>`;
-      li.querySelector("img").src = it.thumb;
-      li.querySelector(".h-name").textContent = it.name;
-      list.appendChild(li);
-    });
-    $("history-empty").hidden = items.length > 0;
-    $("clear-history").hidden = items.length === 0;
-  }
-  $("clear-history").addEventListener("click", () => {
-    if (confirm("Hapus semua riwayat pemeriksaan di browser ini?")) { localStorage.removeItem(HISTORY_KEY); renderHistory(); }
-  });
-  renderHistory();
-
-  // dipakai uji otomatis: window.__analyse(file) -> hasil mentah
-  window.__analyse = async (file) => { const r = await analyse(file); return { label: r.label, p: r.p, kernel: r.kernel }; };
-  window.__engineReady = () => !!engine;
-})();
-</script>
+      requestAnimationFrame(frame);
+    })();
+  </script>
 </body>
 </html>

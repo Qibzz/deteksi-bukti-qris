@@ -3,30 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Cara Kerja · Deteksi Keaslian Bukti Bayar QRIS</title>
-  <meta name="description" content="Sistem deteksi keaslian bukti bayar QRIS berbasis CNN dan Error Level Analysis, dengan visualisasi Grad-CAM. Diproses langsung di browser.">
+  <title>Cara Kerja | Deteksi Keaslian Bukti Bayar QRIS</title>
   <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
   <header class="topbar">
     <div class="wrap topbar-inner">
-      <a class="brand" href="./">
-        <img src="assets/logo.svg" alt="" width="36" height="36">
-        <span>
-          <strong>Deteksi Keaslian Bukti Bayar QRIS</strong>
-          <small>CNN + Error Level Analysis · Grad-CAM</small>
-        </span>
-      </a>
-      <nav class="nav">
-        <a href="./">Cek Bukti</a>
-        <a href="cara-kerja.html" class="active">Cara Kerja</a>
+      <a class="brand" href="./"><img src="assets/logo.svg" alt="">Deteksi Bukti Bayar QRIS</a>
+      <nav class="nav" aria-label="Navigasi utama">
+        <a href="./">Beranda</a>
+        <a href="cara-kerja.html" aria-current="page">Cara kerja</a>
+        <a href="cek.html" class="nav-cta">Cek bukti bayar</a>
       </nav>
     </div>
   </header>
 
   <main class="wrap">
-<section class="intro">
+<section class="page-head">
   <h1>Cara kerja sistem</h1>
   <p>Editan nominal, tanggal, atau nama merchant di screenshot QRIS biasanya cuma menempati kurang dari 1% gambar.
     Sistem ini dirancang supaya jejak sekecil itu tidak hilang sebelum sampai ke CNN.</p>
@@ -125,12 +122,12 @@
 </section>
 </main>
 
-  
   <footer class="footer">
-    <div class="wrap">
-      <p><strong>Prototype penelitian.</strong> Hasil sistem adalah alat bantu, bukan bukti final.
-        Pastikan dana benar-benar masuk lewat notifikasi atau mutasi rekening.</p>
-      <p class="muted">Seluruh pemrosesan berjalan di perangkatmu. Informatika, Universitas Teknologi Yogyakarta.</p>
+    <div class="wrap footer-inner">
+      <div>
+        <p><strong>Prototipe penelitian.</strong> Hasil sistem adalah alat bantu, bukan bukti final. Pastikan dana benar-benar masuk lewat notifikasi atau mutasi rekening.</p>
+        <p>Informatika, Universitas Teknologi Yogyakarta</p>
+      </div>
     </div>
   </footer>
 </body>
