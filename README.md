@@ -1,5 +1,11 @@
 # Sistem Deteksi Keaslian Bukti Bayar QRIS Berbasis CNN dan ELA
 
+> **Versi yang dipublikasikan: `site/`** — situs statis yang menjalankan seluruh pemrosesan di browser
+> (ELA dengan Pillow via Pyodide, CNN dengan ONNX Runtime Web). Bisa di-hosting di hosting PHP biasa.
+> Folder `app/` adalah versi server Flask (ELA identik bit-per-bit dengan notebook) untuk hosting yang mendukung Python.
+>
+> Membangun ulang model browser: `python tools/build_onnx.py model site/model/model.onnx`.
+
 Web prototype untuk penelitian *Peak-Preserving Error Level Analysis with a Compact CNN for QRIS
 Payment Proof Forgery Detection*. Pengguna mengunggah screenshot bukti bayar, sistem mengembalikan
 label **ASLI/PALSU**, tingkat keyakinan, peta ELA, dan overlay Grad-CAM.
